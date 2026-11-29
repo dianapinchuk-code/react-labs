@@ -1,17 +1,21 @@
 import { useId } from 'react'
 import { flushSync } from 'react-dom'
-import { describeItem } from '../data/menu.js'
+import { describeItem, hasStopped } from '../data/menu.js'
 import { useQueueDispatch } from '../model/queueContext.js'
+import { useStopList } from '../model/stopListContext.js'
 
 // Кнопка наступного кроку в кожній колонці, крім «Видані».
 const nextStep = { new: 'Почати', brewing: 'Готово', ready: 'Видати' }
 
 export default function OrderCard({ order, onOpen }) {
   const dispatch = useQueueDispatch()
+  const { stopped } = useStopList()
   const titleId = useId()
   const isBrewing = order.status === 'brewing'
   const allDone = order.items.every((item) => item.done)
   const canCancel = order.status === 'new' || isBrewing
+  const hasStoppedItems =
+    canCancel && order.items.some((item) => hasStopped(item, stopped))
 
   function handleAdvance(e) {
     const board = e.currentTarget.closest('.board')
@@ -56,6 +60,7 @@ export default function OrderCard({ order, onOpen }) {
           </li>
         ))}
       </ul>
+      {hasStoppedItems && <p className="stop-note">Є позиції зі стоп-листа</p>}
       <div className="card-actions">
         {nextStep[order.status] && (
           <button
